@@ -17,11 +17,14 @@
 
 ## 环境要求
 
-- Windows 11 x64
+- Windows 11 x64（已验证）
+- Windows 10 2004（build 19041）及以上 x64（目标兼容，待实机验证；推荐 Windows 10 22H2）
 - 支持插件 marketplace 的 Codex
 - 首次自动构建需要 **.NET 8 SDK**；也可以从 GitHub Releases 下载预构建包并通过 `MIAO_CUA_COMMAND` 指定
 - Python 3.10+ 仅用于仓库内的测试与基准脚本
 - `operate_window` 需要单独配置一个兼容 OpenAI Responses API 的模型 provider；其他确定性工具无需模型配置
+
+项目目标框架为 `net8.0-windows10.0.19041.0`。Windows 10 1909（build 18363）及更早版本低于当前目标基线，不在支持范围内。
 
 ## 安装
 
@@ -169,7 +172,7 @@ miao-computer-use/
 
 ## 当前局限
 
-- 仅支持 Windows 11 x64。
+- 仅提供 `win-x64` 构建；Windows 10 2004+ x64 尚未实机验证，未提供 ARM64 版本。
 - UIA 在部分 WinForms 窗口上仍需要约 250–700 ms；默认应优先使用截图路径。
 - WGC 每帧会做 CPU 回读和变化比较，高帧率动画可能增加 CPU / GC 压力。
 - 尚未实现 `list_apps` / `launch_app`、全桌面捕获、音频、剪贴板和浏览器 CDP 快路径。
