@@ -1,0 +1,17 @@
+# Miao Computer Use — optional configuration for `operate_window`
+#
+# Copy this file to:
+#   %LOCALAPPDATA%\MiaoComputerUse\computer-use-agent.toml
+#
+# Or point MIAO_CUA_AGENT_CONFIG at any path.
+# Primitive tools such as list_windows and get_window_state do not need this file.
+
+model = "<your-responses-model>"
+model_provider = "openai"
+
+[model_providers.openai]
+base_url = "https://api.openai.com/v1"
+wire_api = "responses"
+# The referenced environment variable is read at runtime. Do not put the key
+# itself in this file or in the repository.
+env_key = "OPENAI_API_KEY"

@@ -1,0 +1,39 @@
+{
+  "name": "miao-computer-use",
+  "version": "0.2.0",
+  "description": "Low-latency Windows computer-use plugin for Codex with WGC capture, SendInput, UI Automation, visual stabilization, and an optional layered internal GUI agent.",
+  "author": {
+    "name": "Miao Computer Use contributors"
+  },
+  "homepage": "https://github.com/star-star-star-star/miao-computer-use",
+  "repository": "https://github.com/star-star-star-star/miao-computer-use",
+  "license": "MIT",
+  "keywords": [
+    "computer-use",
+    "codex-plugin",
+    "windows",
+    "low-latency",
+    "wgc",
+    "ui-automation",
+    "sendinput"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Miao Computer Use",
+    "shortDescription": "Low-latency Windows computer use",
+    "longDescription": "A local Windows computer-use plugin with persistent Windows.Graphics.Capture sessions, JPEG/PNG screenshots, SendInput actions, optional UI Automation trees, action-triggered stabilization, a single-active lease, and an optional layered internal GUI agent.",
+    "developerName": "Miao Computer Use contributors",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Inspect the open Miao demo window and click its button once",
+      "Use Miao Computer Use to complete the requested task in the selected window"
+    ],
+    "screenshots": []
+  }
+}

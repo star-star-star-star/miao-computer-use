@@ -1,0 +1,39 @@
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.vs/
+
+# .NET
+**/bin/
+**/obj/
+TestResults/
+*.user
+*.suo
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Build outputs and local runtime data
+dist/
+dist-*/
+artifacts/
+publish/
+release/
+out/
+.cache/
+plugins/miao-computer-use/.cache/
+
+# Logs, temporary files, and local secrets
+*.log
+*.tmp
+*.bak
+.env
+.env.*
+!.env.example

@@ -1,0 +1,181 @@
+# Miao Computer Use
+
+一个面向 Codex 的低延迟 Windows computer-use 插件：通过常驻 `Windows.Graphics.Capture`（WGC）抓帧、`SendInput` 注入输入、可选 UI Automation（UIA）树、动作后视觉稳定等待，以及可选的插件内置 GUI agent（`operate_window`），让模型更快地观察和操作指定窗口。
+
+插件目录自包含 Skill、MCP 配置、C# 运行时源码和启动器。首次启动时会自动构建 `MiaoCua.exe`，不依赖本机工作区路径或外部 Python Hub。
+
+## 功能亮点
+
+- **常驻 WGC 抓帧**：每个目标窗口维护独立的 WGC 会话与帧池，并支持 `PrintWindow` / 屏幕裁剪回退。
+- **低延迟截图路径**：默认缓存最新帧、JPEG quality 80、最大 `1280x800`；文字关键帧可切 PNG。
+- **输入与稳定等待**：支持鼠标、键盘、滚轮、拖拽和 Unicode 文本输入；动作后自动等待画面稳定。
+- **按需 UI Automation**：只有 `include_text=true` 时才读取 UIA，避免把慢速控件树塞进每个步骤。
+- **分层内部 agent**：`operate_window` 内部由 Planner、Perception、Motor、Actuator 和 GSMTC 媒体适配器组成；只有 Planner 调用模型，默认 effort 为 `high`。
+- **单活租约**：同一 Windows 用户下默认只允许一个活跃 harness 执行 CUA 工具；冲突时返回 `lease_busy`，进程退出或显式释放后自动交接。
+- **隐私默认值**：默认不保存截图、不记录窗口标题、不记录输入文本正文；所有运行产物写到用户本地目录。
+- **可观测性**：支持 `run_id`、`request_id`、分段耗时、trace 和 `get_metrics` 延迟汇总。
+
+## 环境要求
+
+- Windows 11 x64
+- 支持插件 marketplace 的 Codex
+- 首次自动构建需要 **.NET 8 SDK**；也可以从 GitHub Releases 下载预构建包并通过 `MIAO_CUA_COMMAND` 指定
+- Python 3.10+ 仅用于仓库内的测试与基准脚本
+- `operate_window` 需要单独配置一个兼容 OpenAI Responses API 的模型 provider；其他确定性工具无需模型配置
+
+## 安装
+
+### 从 GitHub Marketplace 安装
+
+```powershell
+codex plugin marketplace add star-star-star-star/miao-computer-use
+codex plugin add miao-computer-use@miao
+```
+
+之后新开一个 Codex 会话，插件会通过 [`.mcp.json`](plugins/miao-computer-use/.mcp.json) 自动启动 `miao-computer-use` MCP server。首次启动会运行：
+
+```text
+dotnet publish ... -c Release -r win-x64 --self-contained false
+```
+
+产物缓存到：
+
+```text
+%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.0\
+```
+
+### 从本地克隆安装
+
+```powershell
+git clone https://github.com/star-star-star-star/miao-computer-use.git
+cd miao-computer-use
+
+codex plugin marketplace add .
+codex plugin add miao-computer-use@miao
+```
+
+也可以提前执行首次构建：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\plugins\miao-computer-use\scripts\install.ps1
+```
+
+### 没有 .NET SDK 时
+
+如果不想在本机编译，可以下载 Releases 中的 `MiaoCua-win-x64-framework-dependent.zip`（需要安装 .NET 8 Windows Desktop Runtime）或 `MiaoCua-win-x64-self-contained.zip`（无需额外运行时），解压后设置：
+
+```powershell
+[Environment]::SetEnvironmentVariable("MIAO_CUA_COMMAND", "C:\path\to\MiaoCua.exe", "User")
+```
+
+设置后重启 Codex。若你总是从同一个终端启动 Codex，也可以只在当前终端设置 `$env:MIAO_CUA_COMMAND = "C:\path\to\MiaoCua.exe"`。
+
+## 配置 `operate_window`（可选）
+
+`list_windows`、`get_window_state`、`click` 等确定性工具开箱即用。只有需要内部模型循环的 `operate_window` 需要 provider 配置：
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\MiaoComputerUse" | Out-Null
+Copy-Item `
+  .\plugins\miao-computer-use\config\computer-use-agent.example.toml `
+  "$env:LOCALAPPDATA\MiaoComputerUse\computer-use-agent.toml"
+```
+
+编辑生成的文件里的 `model`，然后通过环境变量提供密钥：
+
+```powershell
+[Environment]::SetEnvironmentVariable("OPENAI_API_KEY", "<your-api-key>", "User")
+```
+
+设置后重启 Codex。如果 Codex 是从当前终端启动的，也可以只在当前会话设置 `$env:OPENAI_API_KEY = "<your-api-key>"`。不要把 API Key 写进仓库或提交到 Git。配置格式、环境变量覆盖顺序和自定义 provider 示例见 [docs/configuration.md](docs/configuration.md)。
+
+## 可用工具
+
+| 类别 | 工具 |
+| --- | --- |
+| 窗口与观测 | `list_windows`、`get_window_state`、`get_metrics` |
+| 直接操作 | `click`、`press_key`、`type_text`、`scroll`、`drag`、`activate_window`、`set_value`、`perform_secondary_action` |
+| 高层委派 | `operate_window` |
+| 单活租约 | `miao_computer_use_lease_status`、`miao_computer_use_lease_release` |
+
+推荐循环：
+
+1. `list_windows` 选择一个目标 `window_id`。
+2. `get_window_state` 获取截图；需要精确控件文本或 `element_index` 时再传 `include_text=true`。
+3. 使用最新返回的 `screenshot_id` / `observation_id` 执行动作。
+4. 立即再次调用 `get_window_state`；服务端会在有 pending action 时等待画面稳定。
+5. 结束时调用 `miao_computer_use_lease_release`，让其他 harness 接手。
+
+完整调用规范见插件的 [SKILL.md](plugins/miao-computer-use/skills/miao-computer-use/SKILL.md)。
+
+## 自测与基准
+
+运行离线确定性测试（不会调用外部模型）：
+
+```powershell
+.\scripts\check.ps1
+```
+
+该脚本会发布 `MiaoCua`，并验证：
+
+- WGC / `PrintWindow` MCP smoke test
+- 内部 agent mock 闭环
+- 重复错误与无进展护栏
+- 页面就绪判断、局部裁切坐标映射
+- 跨进程单活租约
+
+运行延迟基准：
+
+```powershell
+.\scripts\bench.ps1 -Iterations 25 -ActionIterations 12
+```
+
+手动打开测试窗口：
+
+```powershell
+.\dist\MiaoCua.exe --demo-window --duration 60 --title "Miao CUA Demo"
+```
+
+公开基准摘要见 [docs/benchmarks.md](docs/benchmarks.md)。
+
+## 隐私、数据目录与安全
+
+- 默认运行产物目录：`%LOCALAPPDATA%\MiaoComputerUse\artifacts`
+- 可用 `MIAO_CUA_ARTIFACTS_DIR` 覆盖
+- 默认 `MIAO_CUA_SAVE_SCREENSHOTS=0`、`MIAO_CUA_LOG_TITLES=0`
+- `type_text` / `set_value` 只记录文本长度，不记录正文
+- 模型 API Key 只从环境变量或本地未提交的配置文件读取
+
+CUA 可以读取窗口画面并注入键鼠，属于高权限能力，不是安全沙箱。不要对不受信任的页面自动执行高风险操作；详细边界见 [SECURITY.md](SECURITY.md) 和 [docs/runtime-evidence.md](docs/runtime-evidence.md)。
+
+## 目录结构
+
+```text
+miao-computer-use/
+  .agents/plugins/marketplace.json       公开 marketplace 声明
+  .github/workflows/                     CI 与 Release 构建
+  docs/                                  架构、配置、基准与运行证据
+  scripts/                               本地测试、基准与 A/B 脚本
+  plugins/miao-computer-use/
+    .codex-plugin/plugin.json            Codex 插件清单
+    .mcp.json                            插件自带的 MCP server 配置
+    skills/miao-computer-use/SKILL.md    插件 Skill
+    src/MiaoCua/                         C# / .NET 8 运行时
+    scripts/                             首次启动构建与 MCP 启动器
+    config/                              内部 agent 示例配置
+```
+
+架构说明见 [docs/architecture.md](docs/architecture.md)，完整配置项见 [docs/configuration.md](docs/configuration.md)，开发说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 当前局限
+
+- 仅支持 Windows 11 x64。
+- UIA 在部分 WinForms 窗口上仍需要约 250–700 ms；默认应优先使用截图路径。
+- WGC 每帧会做 CPU 回读和变化比较，高帧率动画可能增加 CPU / GC 压力。
+- 尚未实现 `list_apps` / `launch_app`、全桌面捕获、音频、剪贴板和浏览器 CDP 快路径。
+- `operate_window` 目前只支持 `wire_api="responses"`，一次操作一个固定窗口。
+- Windows / Meta 键快捷键被禁用；终端、认证对话框、密码管理器和安全设置不建议自动化。
+
+## License
+
+[MIT](LICENSE)

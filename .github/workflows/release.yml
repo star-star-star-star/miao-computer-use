@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test
+        shell: pwsh
+        run: ./scripts/check.ps1
+
+      - name: Publish framework-dependent package
+        shell: pwsh
+        run: |
+          $project = "plugins/miao-computer-use/src/MiaoCua/MiaoCua.csproj"
+          dotnet publish $project -c Release -r win-x64 --self-contained false -o release/framework --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish self-contained package
+        shell: pwsh
+        run: |
+          $project = "plugins/miao-computer-use/src/MiaoCua/MiaoCua.csproj"
+          dotnet publish $project -c Release -r win-x64 --self-contained true -o release/self-contained --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package archives
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "release/framework/*" -DestinationPath "release/MiaoCua-win-x64-framework-dependent.zip" -Force
+          Compress-Archive -Path "release/self-contained/*" -DestinationPath "release/MiaoCua-win-x64-self-contained.zip" -Force
+
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $repo = $env:GITHUB_REPOSITORY
+          $assets = @(
+            "release/MiaoCua-win-x64-framework-dependent.zip",
+            "release/MiaoCua-win-x64-self-contained.zip"
+          )
+          gh release view $tag --repo $repo *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @assets --repo $repo --clobber
+          }
+          else {
+            gh release create $tag @assets --repo $repo --title $tag --generate-notes
+          }

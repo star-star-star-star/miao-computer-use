@@ -1,0 +1,53 @@
+{
+  "mcpServers": {
+    "miao-computer-use": {
+      "command": "cmd.exe",
+      "args": [
+        "/d",
+        "/s",
+        "/c",
+        "call",
+        "./scripts/start-mcp.cmd"
+      ],
+      "cwd": "./",
+      "env_vars": [
+        "LOCALAPPDATA",
+        "USERPROFILE",
+        "PATH",
+        "SystemRoot",
+        "ComSpec",
+        "PATHEXT",
+        "TEMP",
+        "TMP",
+        "DOTNET_ROOT",
+        "DOTNET_CLI_TELEMETRY_OPTOUT",
+        "OPENAI_API_KEY",
+        "DEEPSEEK_API_KEY",
+        "MIAO_CUA_HOME",
+        "MIAO_CUA_COMMAND",
+        "MIAO_CUA_ARTIFACTS_DIR",
+        "MIAO_CUA_RUN_ID",
+        "MIAO_CUA_SAVE_SCREENSHOTS",
+        "MIAO_CUA_LOG_TITLES",
+        "MIAO_CUA_DISABLE_WGC",
+        "MIAO_CUA_DISABLE_PREWARM",
+        "MIAO_CUA_PROFILE",
+        "MIAO_CUA_BASELINE_FIXED_WAIT_MS",
+        "MIAO_CUA_AGENT_CONFIG",
+        "MIAO_CUA_AGENT_PROVIDER",
+        "MIAO_CUA_AGENT_MODEL",
+        "MIAO_CUA_AGENT_BASE_URL",
+        "MIAO_CUA_AGENT_API_KEY",
+        "MIAO_CUA_AGENT_WIRE_API",
+        "MIAO_CUA_AGENT_DEFAULT_EFFORT",
+        "MIAO_CUA_AGENT_MAX_STEPS",
+        "MIAO_CUA_AGENT_TIMEOUT_SECONDS",
+        "MIAO_CUA_AGENT_RETAIN_IMAGES",
+        "MIAO_CUA_AGENT_MODEL_CATALOG",
+        "MIAO_SERVICES_HOME"
+      ],
+      "startup_timeout_sec": 120,
+      "tool_timeout_sec": 660
+    }
+  }
+}

@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.2.0
+
+首个公开整理版本：
+
+- 插件自包含 Skill、MCP 配置、C# 运行时源码和启动脚本
+- 首次启动自动构建并缓存 `MiaoCua.exe`
+- 提供 `MiaoCua-win-x64` 预构建 Release
+- 增加跨进程单活租约与 `miao_computer_use_lease_status` / `miao_computer_use_lease_release`
+- 默认运行产物改到 `%LOCALAPPDATA%\MiaoComputerUse\artifacts`
+- 内部 agent 配置默认路径改为 `%LOCALAPPDATA%\MiaoComputerUse\computer-use-agent.toml`，并兼容旧路径
+- 新增 GitHub Actions CI、Release、公开文档与 MIT License
