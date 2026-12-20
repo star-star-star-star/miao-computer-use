@@ -7,6 +7,8 @@ description: Low-latency Windows window observation and input using the standalo
 
 Use this skill for Windows GUI tasks when the `miao-computer-use` MCP tools (`list_windows`, `get_window_state`, `operate_window`, etc.) are available. The local `MiaoCua` worker keeps persistent `Windows.Graphics.Capture` sessions, encodes screenshots on demand, injects input with `SendInput`, offers optional UI Automation trees, and automatically waits for visual stabilization after actions.
 
+For Bilibili video pages or the `t.bilibili.com` dynamic composer, also load the companion `bilibili-computer-use` skill in this plugin for tested loading, playback, publishing, and privacy guidance.
+
 The server enforces a per-user single-active lease. The first real tool call acquires it automatically; if a call returns `lease_busy`, stop and tell the user who currently owns the service instead of retrying in a loop. When finished, call `miao_computer_use_lease_release` so another harness can take over. Use `miao_computer_use_lease_status` only when you need to inspect the current owner.
 
 ## Delegated internal agent

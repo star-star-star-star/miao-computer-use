@@ -1,6 +1,6 @@
 {
   "name": "miao-computer-use",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Low-latency Windows computer-use plugin for Codex with WGC capture, SendInput, UI Automation, visual stabilization, and an optional layered internal GUI agent.",
   "author": {
     "name": "Miao Computer Use contributors"

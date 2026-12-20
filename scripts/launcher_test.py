@@ -23,7 +23,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Cold-start test for the self-contained plugin MCP launcher."
     )
-    parser.add_argument("--version", default="0.2.1")
+    parser.add_argument("--version", default="0.2.2")
     args = parser.parse_args()
 
     run_id = new_run_id("launcher")

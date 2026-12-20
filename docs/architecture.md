@@ -24,7 +24,7 @@ Codex plugin marketplace
 
 - `.codex-plugin/plugin.json` 注册 Skill 和 `.mcp.json`
 - `.mcp.json` 以 `cwd: "./"` 启动 `cmd.exe`，再调用相对路径 `./scripts/start-mcp.cmd`
-- `start-mcp.cmd` 使用缓存的 `MiaoCua.exe`；首次运行通过 `bootstrap.ps1` 构建到 `%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.1\`
+- `start-mcp.cmd` 使用缓存的 `MiaoCua.exe`；首次运行通过 `bootstrap.ps1` 构建到 `%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.2\`
 - `MIAO_CUA_COMMAND` 可以覆盖默认二进制路径，用于预构建包或本地开发
 
 因为所有相对路径都位于插件目录内，Codex 把插件复制到缓存目录后仍可正常工作。

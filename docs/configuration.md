@@ -6,7 +6,7 @@
 
 | 内容 | 默认路径 |
 | --- | --- |
-| 编译缓存 | `%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.1\` |
+| 编译缓存 | `%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.2\` |
 | 单活租约 | `%LOCALAPPDATA%\MiaoComputerUse\lease\` |
 | 运行产物 | `%LOCALAPPDATA%\MiaoComputerUse\artifacts\` |
 | 内部 agent 配置 | `%LOCALAPPDATA%\MiaoComputerUse\computer-use-agent.toml` |
@@ -19,7 +19,7 @@
 `plugins/miao-computer-use/scripts/start-mcp.cmd`：
 
 1. 如果设置了 `MIAO_CUA_COMMAND`，直接运行该可执行文件。
-2. 否则检查 `%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.1\MiaoCua.exe`。
+2. 否则检查 `%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.2\MiaoCua.exe`。
 3. 文件不存在时调用 `bootstrap.ps1` 执行 `dotnet publish` 并缓存结果。
 4. 最终以 `--mcp` 参数启动 `MiaoCua.exe`，stdio 直接透传给 Codex。
 

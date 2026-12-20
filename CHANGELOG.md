@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- 新增 `bilibili-computer-use` 同伴 skill，记录 B 站 SPA 加载、视频播放验证、动态发布流程与隐私裁切经验
+- 主 `miao-computer-use` skill 增加 B 站场景的同伴 skill 路由提示
+
 ## 0.2.1
 
 - `operate_window` 支持在 `computer-use-agent.toml` 中直接配置 `model`、`base_url`、`api_key` / `env_key` 与 `default_reasoning_effort`
