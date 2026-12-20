@@ -19,7 +19,7 @@ public sealed class McpServer
 
     public McpServer(
         ICuaToolService service,
-        string version = "0.2.0",
+        string version = "0.2.1",
         SingleInstanceLease? lease = null)
     {
         _service = service;

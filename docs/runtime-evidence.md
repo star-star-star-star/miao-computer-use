@@ -26,6 +26,7 @@ artifacts/
   benchmarks/<run_id>/
     smoke_report.json
     agent_mock_report.json
+    agent_config_report.json
     agent_guard_report.json
     agent_readiness_report.json
     lease_report.json

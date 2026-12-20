@@ -6,7 +6,7 @@
 
 | 内容 | 默认路径 |
 | --- | --- |
-| 编译缓存 | `%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.0\` |
+| 编译缓存 | `%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.1\` |
 | 单活租约 | `%LOCALAPPDATA%\MiaoComputerUse\lease\` |
 | 运行产物 | `%LOCALAPPDATA%\MiaoComputerUse\artifacts\` |
 | 内部 agent 配置 | `%LOCALAPPDATA%\MiaoComputerUse\computer-use-agent.toml` |
@@ -19,7 +19,7 @@
 `plugins/miao-computer-use/scripts/start-mcp.cmd`：
 
 1. 如果设置了 `MIAO_CUA_COMMAND`，直接运行该可执行文件。
-2. 否则检查 `%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.0\MiaoCua.exe`。
+2. 否则检查 `%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.1\MiaoCua.exe`。
 3. 文件不存在时调用 `bootstrap.ps1` 执行 `dotnet publish` 并缓存结果。
 4. 最终以 `--mcp` 参数启动 `MiaoCua.exe`，stdio 直接透传给 Codex。
 
@@ -63,36 +63,61 @@ powershell -ExecutionPolicy Bypass -File .\plugins\miao-computer-use\scripts\ins
 3. 否则读取 `%LOCALAPPDATA%\MiaoComputerUse\computer-use-agent.toml`
 4. 如果新默认路径不存在，则兼容旧位置 `%MIAO_SERVICES_HOME%\computer-use-agent.toml` 或 `%LOCALAPPDATA%\MiaoServices\computer-use-agent.toml`
 
-示例：
+### 简单配置（本地或自定义 BaseURL）
+
+只使用四个核心字段即可接入公司内网或本地部署的 Responses API 兼容服务：
 
 ```toml
-model = "<your-responses-model>"
-model_provider = "openai"
+model = "qwen3-vl-plus"
+base_url = "http://127.0.0.1:8000/v1"
+default_reasoning_effort = "medium"
 
-[model_providers.openai]
-base_url = "https://api.openai.com/v1"
-wire_api = "responses"
-env_key = "OPENAI_API_KEY"
+# 本地无鉴权服务可以省略 API Key；远程服务可写 api_key 或 env_key。
+# api_key = "<your-api-key>"
+# env_key = "MY_MODEL_API_KEY"
 ```
 
-说明：
+远程 provider 更推荐用环境变量保存密钥：
 
-- `wire_api` 目前只支持 `responses`。
-- `env_key` 指向保存 API Key 的环境变量名；也可以直接设置 `MIAO_CUA_AGENT_API_KEY`。
-- 未指定 `model_provider` 时默认使用 `openai`；`openai` 未写 `base_url` 时默认使用 `https://api.openai.com/v1`。
-- 不要把真实 API Key 写进仓库中的配置文件。
+```toml
+model = "my-company-model"
+base_url = "https://llm.company.internal/v1"
+env_key = "COMPANY_LLM_API_KEY"
+default_reasoning_effort = "max"
+```
+
+字段说明：
+
+| 字段 | 是否必填 | 作用 |
+| --- | --- | --- |
+| `model` | 是 | 传给模型接口的模型名称；也兼容 `model_name` 与 `MIAO_CUA_AGENT_MODEL` |
+| `base_url` | 自定义 provider 必填 | Responses API 的 base URL；MiaoCua 会请求 `{base_url}/responses`，若已以 `/responses` 结尾则直接使用 |
+| `api_key` | 否 | 直接写入配置的 Bearer Key；本地或无需鉴权的服务可以省略 |
+| `env_key` | 否 | 保存 API Key 的环境变量名；配置了但环境变量不存在时会明确报错 |
+| `default_reasoning_effort` | 否 | 内层 Planner 默认推理强度，默认 `high`；可填 provider 自定义值或 `omit` |
+| `wire_api` | 否 | 目前只支持 `responses` |
+| `model_provider` | 否 | 用于摘要/日志的 provider 名称；扁平 `base_url` 配置下默认 `custom` |
+
+行为说明：
+
+- **API Key 可选**：没有提供 Key 时不会发送 `Authorization` 头，因此可直接连接本地或内网无鉴权模型。官方 OpenAI 地址仍会回退读取 `OPENAI_API_KEY`，缺失时会提前给出清晰错误。
+- **推理强度可自定义**：`default_reasoning_effort` 不只接受 `low/medium/high/max`，也接受 provider 自定义 token（如 `thinking`、`xhigh`、`max-effort`）。设为 `omit` 时不会在请求体里发送 `reasoning` 字段。
+- **覆盖顺序**：单次 `operate_window(reasoning_effort=...)` > 环境变量 `MIAO_CUA_AGENT_DEFAULT_EFFORT` > 配置文件 `default_reasoning_effort` > 回退值 `high`。
+- **接口协议**：目前固定使用 OpenAI Responses API（`wire_api="responses"`），模型服务需要提供兼容的 `/responses` 接口。
+- **兼容旧配置**：原有的 `model_provider = "openai"` 与 `[model_providers.<name>]` 表格格式继续可用；顶层字段优先于 provider 表。
+- 不要把真实 API Key 提交到 Git；`computer-use-agent.toml` 应只保存在本机用户目录。
 
 ### Agent 环境变量
 
 | 环境变量 | 默认值 | 作用 |
 | --- | --- | --- |
 | `MIAO_CUA_AGENT_CONFIG` | 自动解析 | 指定 agent TOML 配置 |
-| `MIAO_CUA_AGENT_PROVIDER` | 配置值或 `openai` | provider 名称 |
-| `MIAO_CUA_AGENT_MODEL` | 配置值 | 模型名，未配置时调用 `operate_window` 会返回配置错误 |
-| `MIAO_CUA_AGENT_BASE_URL` | 配置值；`openai` 有官方默认值 | Responses API base URL |
-| `MIAO_CUA_AGENT_API_KEY` | 配置的 `env_key` / `OPENAI_API_KEY` / `DEEPSEEK_API_KEY` | 覆盖 API Key |
+| `MIAO_CUA_AGENT_PROVIDER` | 配置值；扁平 `base_url` 时为 `custom`，否则为 `openai` | provider 名称 |
+| `MIAO_CUA_AGENT_MODEL` | 配置的 `model` / `model_name` | 模型名，未配置时调用 `operate_window` 会返回配置错误 |
+| `MIAO_CUA_AGENT_BASE_URL` | 配置的 `base_url` 或 provider 表 | Responses API base URL |
+| `MIAO_CUA_AGENT_API_KEY` | 可选；覆盖配置中的 Key | 无鉴权本地服务可不设置；远程服务建议通过 `env_key` 或环境变量提供 |
 | `MIAO_CUA_AGENT_WIRE_API` | `responses` | 目前只能为 `responses` |
-| `MIAO_CUA_AGENT_DEFAULT_EFFORT` | `high` | 内层 Planner 默认 effort |
+| `MIAO_CUA_AGENT_DEFAULT_EFFORT` | 配置值或 `high` | 内层 Planner 默认 effort；支持 provider 自定义值；`omit` 跳过 `reasoning` 字段 |
 | `MIAO_CUA_AGENT_MAX_STEPS` | `40` | 内层循环最大步数，范围 1–100 |
 | `MIAO_CUA_AGENT_TIMEOUT_SECONDS` | `180` | 单次 `operate_window` 默认超时，范围 10–600 |
 | `MIAO_CUA_AGENT_RETAIN_IMAGES` | `3` | 保留的最近图像数量，范围 1–8 |

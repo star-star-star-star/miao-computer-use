@@ -3,7 +3,7 @@ setlocal EnableExtensions
 
 set "SCRIPT_DIR=%~dp0"
 for %%I in ("%SCRIPT_DIR%..") do set "PLUGIN_ROOT=%%~fI"
-set "MIAO_CUA_VERSION=0.2.0"
+set "MIAO_CUA_VERSION=0.2.1"
 
 if not defined DOTNET_CLI_TELEMETRY_OPTOUT set "DOTNET_CLI_TELEMETRY_OPTOUT=1"
 if not defined DOTNET_NOLOGO set "DOTNET_NOLOGO=1"

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- `operate_window` 支持在 `computer-use-agent.toml` 中直接配置 `model`、`base_url`、`api_key` / `env_key` 与 `default_reasoning_effort`
+- 自定义 Responses API 端点可以省略 API Key，便于连接本地或内网无鉴权模型
+- 推理强度支持 provider 自定义 token；设为 `omit` 时跳过请求体中的 `reasoning` 字段
+- 保持对旧 `model_provider` / `[model_providers.<name>]` 配置格式的兼容
+
 ## 0.2.0
 
 首个公开整理版本：

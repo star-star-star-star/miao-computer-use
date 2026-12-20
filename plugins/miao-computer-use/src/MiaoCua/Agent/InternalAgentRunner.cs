@@ -61,7 +61,8 @@ public sealed class InternalAgentRunner : IDisposable
 
         var settings = AgentSettingsLoader.Load();
         var reasoningEffort = AgentEffortPolicy.ResolveRequested(
-            arguments.OptionalString("reasoning_effort"));
+            arguments.OptionalString("reasoning_effort"),
+            settings.DefaultReasoningEffort);
         var maxSteps = Math.Clamp(
             arguments.NullableInt("max_steps") ?? settings.MaxSteps,
             1,
@@ -71,7 +72,7 @@ public sealed class InternalAgentRunner : IDisposable
             10,
             600);
         bool? catalogSupportsEffort = settings.CatalogSupportedEfforts.Count > 0
-            ? settings.CatalogSupportedEfforts.Contains(reasoningEffort, StringComparer.Ordinal)
+            ? settings.CatalogSupportedEfforts.Contains(reasoningEffort, StringComparer.OrdinalIgnoreCase)
             : null;
 
         var safeOuterId = SanitizeFileComponent(outerRequestId);

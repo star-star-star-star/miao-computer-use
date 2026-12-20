@@ -60,6 +60,11 @@ Invoke-PythonTest `
     -ScriptArgs @("--dll", $dll)
 
 Invoke-PythonTest `
+    -Name "Agent config-file provider" `
+    -Script (Join-Path $root "scripts\agent_config_test.py") `
+    -ScriptArgs @("--dll", $dll)
+
+Invoke-PythonTest `
     -Name "Internal agent guardrails" `
     -Script (Join-Path $root "scripts\agent_guard_test.py") `
     -ScriptArgs @("--dll", $dll)
@@ -87,6 +92,9 @@ $latest = @{
     agent_mock = Get-ChildItem -Directory -ErrorAction SilentlyContinue (Join-Path $artifactRoot "agent-mock-*") |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1
+    agent_config = Get-ChildItem -Directory -ErrorAction SilentlyContinue (Join-Path $artifactRoot "agent-config-*") |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
     agent_guard = Get-ChildItem -Directory -ErrorAction SilentlyContinue (Join-Path $artifactRoot "agent-guard-*") |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1
@@ -110,6 +118,9 @@ $latest = @{
     } else { $null }
     latest_agent_mock_report = if ($latest.agent_mock) {
         Join-Path $latest.agent_mock.FullName "agent_mock_report.json"
+    } else { $null }
+    latest_agent_config_report = if ($latest.agent_config) {
+        Join-Path $latest.agent_config.FullName "agent_config_report.json"
     } else { $null }
     latest_agent_guard_report = if ($latest.agent_guard) {
         Join-Path $latest.agent_guard.FullName "agent_guard_report.json"

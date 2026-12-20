@@ -19,6 +19,7 @@
 - **输入与稳定等待**：支持鼠标、键盘、滚轮、拖拽和 Unicode 文本输入；动作后自动等待画面稳定。
 - **按需 UI Automation**：只有 `include_text=true` 时才读取 UIA，避免把慢速控件树塞进每个步骤。
 - **分层内部 agent**：`operate_window` 内部由 Planner、Perception、Motor、Actuator 和 GSMTC 媒体适配器组成；只有 Planner 调用模型，默认 effort 为 `high`。
+- **自定义模型端点**：通过 `computer-use-agent.toml` 接入官方、本地或公司内部的 Responses API，支持自定义 BaseURL、可选 API Key、模型名与推理强度。
 - **单活租约**：同一 Windows 用户下默认只允许一个活跃 harness 执行 CUA 工具；冲突时返回 `lease_busy`，进程退出或显式释放后自动交接。
 - **隐私默认值**：默认不保存截图、不记录窗口标题、不记录输入文本正文；所有运行产物写到用户本地目录。
 - **可观测性**：支持 `run_id`、`request_id`、分段耗时、trace 和 `get_metrics` 延迟汇总。
@@ -52,7 +53,7 @@ dotnet publish ... -c Release -r win-x64 --self-contained false
 产物缓存到：
 
 ```text
-%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.0\
+%LOCALAPPDATA%\MiaoComputerUse\bin\v0.2.1\
 ```
 
 ### 从本地克隆安装
@@ -92,13 +93,18 @@ Copy-Item `
   "$env:LOCALAPPDATA\MiaoComputerUse\computer-use-agent.toml"
 ```
 
-编辑生成的文件里的 `model`，然后通过环境变量提供密钥：
+编辑生成的文件即可接入公司内网或本地部署的 Responses API 兼容模型，核心只需要四个字段：
 
-```powershell
-[Environment]::SetEnvironmentVariable("OPENAI_API_KEY", "<your-api-key>", "User")
+```toml
+model = "my-model"
+base_url = "http://127.0.0.1:8000/v1"
+default_reasoning_effort = "medium"
+
+# 远程服务才需要；本地无鉴权服务可省略，或改用 env_key 指向环境变量。
+# api_key = "<your-api-key>"
 ```
 
-设置后重启 Codex。如果 Codex 是从当前终端启动的，也可以只在当前会话设置 `$env:OPENAI_API_KEY = "<your-api-key>"`。不要把 API Key 写进仓库或提交到 Git。配置格式、环境变量覆盖顺序和自定义 provider 示例见 [docs/configuration.md](docs/configuration.md)。
+`default_reasoning_effort` 支持 provider 自定义的强度名称；设为 `omit` 会在请求中跳过 `reasoning` 字段。修改后重启 Codex。使用官方 OpenAI API 时，也可以设置用户级环境变量 `OPENAI_API_KEY` 或 `MIAO_CUA_AGENT_API_KEY`。不要把 API Key 写进仓库或提交到 Git。完整字段、鉴权规则和兼容旧格式示例见 [docs/configuration.md](docs/configuration.md)。
 
 ## 可用工具
 

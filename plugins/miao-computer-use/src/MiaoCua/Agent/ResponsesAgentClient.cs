@@ -134,19 +134,28 @@ public sealed class ResponsesAgentClient : IDisposable
             ["model"] = settings.Model,
             ["instructions"] = instructions,
             ["input"] = input.DeepClone(),
-            ["reasoning"] = new JsonObject
-            {
-                ["effort"] = reasoningEffort,
-            },
             ["tools"] = tools.DeepClone(),
             ["tool_choice"] = "auto",
             ["parallel_tool_calls"] = false,
             ["stream"] = false,
             ["store"] = false,
         };
+        if (!string.Equals(
+                reasoningEffort,
+                AgentEffortPolicy.OmitReasoningValue,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            requestBody["reasoning"] = new JsonObject
+            {
+                ["effort"] = reasoningEffort,
+            };
+        }
 
         using var request = new HttpRequestMessage(HttpMethod.Post, BuildEndpoint(settings.BaseUrl));
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
+        if (!string.IsNullOrWhiteSpace(settings.ApiKey))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
+        }
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         request.Content = new StringContent(
             requestBody.ToJsonString(JsonDefaults.Compact),

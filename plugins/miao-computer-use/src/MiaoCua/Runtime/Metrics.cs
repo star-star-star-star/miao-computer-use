@@ -166,7 +166,7 @@ public sealed class MetricsCollector : IDisposable
             ["run_id"] = _runId,
             ["started_at_utc"] = _startedAtUtc.ToString("O", CultureInfo.InvariantCulture),
             ["process_id"] = Environment.ProcessId,
-            ["version"] = "0.2.0",
+            ["version"] = "0.2.1",
             ["artifacts_root"] = _artifactsRoot,
             ["save_screenshots"] = _saveScreenshots,
             ["log_titles"] = _logTitles,

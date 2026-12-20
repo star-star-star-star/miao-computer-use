@@ -5,13 +5,31 @@
 #
 # Or point MIAO_CUA_AGENT_CONFIG at any path.
 # Primitive tools such as list_windows and get_window_state do not need this file.
+#
+# The model service must expose an OpenAI Responses-compatible endpoint.
+# MiaoCua posts to {base_url}/responses (or uses base_url directly if it already
+# ends with /responses).
+
+# --- Simple flat configuration (recommended) ---
 
 model = "<your-responses-model>"
-model_provider = "openai"
+base_url = "http://127.0.0.1:8000/v1"
+default_reasoning_effort = "medium"
 
-[model_providers.openai]
-base_url = "https://api.openai.com/v1"
-wire_api = "responses"
-# The referenced environment variable is read at runtime. Do not put the key
-# itself in this file or in the repository.
-env_key = "OPENAI_API_KEY"
+# Optional: omit for local/no-auth endpoints. For remote providers, you can put
+# the key here or, preferably, name an environment variable with env_key.
+# api_key = "<your-api-key>"
+# env_key = "MY_MODEL_API_KEY"
+
+# Optional. Only "responses" is supported.
+# wire_api = "responses"
+
+# --- Advanced/backward-compatible provider table format ---
+#
+# model_provider = "custom"
+#
+# [model_providers.custom]
+# base_url = "http://127.0.0.1:8000/v1"
+# wire_api = "responses"
+# api_key = "<your-api-key>"
+# env_key = "MY_MODEL_API_KEY"

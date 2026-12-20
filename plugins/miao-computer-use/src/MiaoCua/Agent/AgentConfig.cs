@@ -11,7 +11,7 @@ public sealed class AgentSettings
     public required string Model { get; init; }
     public required string ProviderName { get; init; }
     public required string BaseUrl { get; init; }
-    public required string ApiKey { get; init; }
+    public string ApiKey { get; init; } = "";
     public required string WireApi { get; init; }
     public required string DefaultReasoningEffort { get; init; }
     public int MaxSteps { get; init; }
@@ -27,8 +27,9 @@ public sealed class AgentSettings
 public static class AgentEffortPolicy
 {
     public const string FallbackDefault = "high";
+    public const string OmitReasoningValue = "omit";
 
-    public static readonly string[] ValidEfforts =
+    public static readonly string[] CommonEfforts =
     [
         "none",
         "minimal",
@@ -40,9 +41,8 @@ public static class AgentEffortPolicy
         "max",
     ];
 
-    public static string ResolveRequested(string? requested)
+    public static string ResolveRequested(string? requested, string? configuredDefault = null)
     {
-        var configuredDefault = Environment.GetEnvironmentVariable("MIAO_CUA_AGENT_DEFAULT_EFFORT");
         var candidate = string.IsNullOrWhiteSpace(requested)
             ? (string.IsNullOrWhiteSpace(configuredDefault) ? FallbackDefault : configuredDefault)
             : requested;
@@ -51,11 +51,11 @@ public static class AgentEffortPolicy
 
     public static string Normalize(string? value, string argumentName = "MIAO_CUA_AGENT_DEFAULT_EFFORT")
     {
-        var normalized = (value ?? "").Trim().ToLowerInvariant();
-        if (normalized.Length == 0 || !ValidEfforts.Contains(normalized, StringComparer.Ordinal))
+        var normalized = (value ?? "").Trim();
+        if (normalized.Length == 0 || normalized.Length > 64 || normalized.Any(char.IsControl))
         {
             throw new McpToolException(
-                $"Invalid {argumentName} '{value}'. Supported values: {string.Join(", ", ValidEfforts)}.",
+                $"Invalid {argumentName} '{value}'. Use a short provider-specific effort token such as low, medium, high, max, or omit.",
                 "invalid_arguments");
         }
 
@@ -67,32 +67,35 @@ public static class AgentSettingsLoader
 {
     public static AgentSettings Load()
     {
-        var configPath = ResolveConfigPath();
-        var tables = configPath is not null && File.Exists(configPath)
-            ? ParseSimpleToml(File.ReadAllText(configPath))
-            : new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+        var (configPath, tables) = LoadConfig();
         var top = GetTable(tables, "");
+        var configuredBaseUrl = GetValue(top, "base_url");
 
         var providerName = Env("MIAO_CUA_AGENT_PROVIDER")
             ?? GetValue(top, "model_provider")
-            ?? "openai";
+            ?? GetValue(top, "provider")
+            ?? (!string.IsNullOrWhiteSpace(configuredBaseUrl) ? "custom" : "openai");
         var providerTable = GetTable(tables, $"model_providers.{providerName}");
 
         var model = Env("MIAO_CUA_AGENT_MODEL")
             ?? GetValue(top, "model")
+            ?? GetValue(top, "model_name")
             ?? throw new McpToolException(
-                "Internal agent model is not configured. Set MIAO_CUA_AGENT_MODEL or configure model in " +
-                $"{configPath ?? "%LOCALAPPDATA%\\MiaoComputerUse\\computer-use-agent.toml"}.",
+                "Internal agent model is not configured. Set model in " +
+                $"{configPath ?? "%LOCALAPPDATA%\\MiaoComputerUse\\computer-use-agent.toml"} or MIAO_CUA_AGENT_MODEL.",
                 "agent_config_error");
         var baseUrl = Env("MIAO_CUA_AGENT_BASE_URL")
+            ?? configuredBaseUrl
             ?? GetValue(providerTable, "base_url")
             ?? (string.Equals(providerName, "openai", StringComparison.OrdinalIgnoreCase)
                 ? "https://api.openai.com/v1"
                 : null)
             ?? throw new McpToolException(
-                $"Internal agent provider '{providerName}' has no base_url. Configure model_providers.{providerName}.base_url or MIAO_CUA_AGENT_BASE_URL.",
+                "Internal agent base URL is not configured. Set base_url in " +
+                $"{configPath ?? "%LOCALAPPDATA%\\MiaoComputerUse\\computer-use-agent.toml"} or MIAO_CUA_AGENT_BASE_URL.",
                 "agent_config_error");
         var wireApi = (Env("MIAO_CUA_AGENT_WIRE_API")
+            ?? GetValue(top, "wire_api")
             ?? GetValue(providerTable, "wire_api")
             ?? "responses").Trim().ToLowerInvariant();
         if (wireApi != "responses")
@@ -102,15 +105,17 @@ public static class AgentSettingsLoader
                 "agent_provider_unsupported");
         }
 
-        var apiKey = ResolveApiKey(providerTable);
-        if (string.IsNullOrWhiteSpace(apiKey))
+        var apiKey = ResolveApiKey(providerName, baseUrl, top, providerTable);
+        if (string.IsNullOrWhiteSpace(apiKey) && IsOfficialOpenAiEndpoint(baseUrl))
         {
             throw new McpToolException(
-                $"Internal agent credentials for provider '{providerName}' were not found. Configure experimental_bearer_token/env_key or set MIAO_CUA_AGENT_API_KEY.",
+                "No API key is configured for the official OpenAI endpoint. Set api_key or env_key in the agent config, or set MIAO_CUA_AGENT_API_KEY / OPENAI_API_KEY.",
                 "agent_config_error");
         }
 
-        var defaultEffortRaw = Env("MIAO_CUA_AGENT_DEFAULT_EFFORT") ?? AgentEffortPolicy.FallbackDefault;
+        var defaultEffortRaw = Env("MIAO_CUA_AGENT_DEFAULT_EFFORT")
+            ?? GetConfiguredDefaultEffort(top)
+            ?? AgentEffortPolicy.FallbackDefault;
         var defaultEffort = AgentEffortPolicy.Normalize(defaultEffortRaw);
         var maxSteps = ReadIntEnv("MIAO_CUA_AGENT_MAX_STEPS", 40, 1, 100);
         var timeoutSeconds = ReadIntEnv("MIAO_CUA_AGENT_TIMEOUT_SECONDS", 180, 10, 600);
@@ -135,9 +140,38 @@ public static class AgentSettingsLoader
         };
     }
 
-    private static string? ResolveApiKey(Dictionary<string, string> providerTable)
+    public static string ResolveConfiguredDefaultEffort()
+    {
+        var (_configPath, tables) = LoadConfig();
+        var top = GetTable(tables, "");
+        var value = Env("MIAO_CUA_AGENT_DEFAULT_EFFORT")
+            ?? GetConfiguredDefaultEffort(top)
+            ?? AgentEffortPolicy.FallbackDefault;
+        return AgentEffortPolicy.Normalize(value);
+    }
+
+    private static (string? ConfigPath, Dictionary<string, Dictionary<string, string>> Tables) LoadConfig()
+    {
+        var configPath = ResolveConfigPath();
+        var tables = configPath is not null && File.Exists(configPath)
+            ? ParseSimpleToml(File.ReadAllText(configPath))
+            : new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+        return (configPath, tables);
+    }
+
+    private static string? GetConfiguredDefaultEffort(Dictionary<string, string> top) =>
+        GetValue(top, "default_reasoning_effort")
+        ?? GetValue(top, "reasoning_effort")
+        ?? GetValue(top, "default_effort");
+
+    private static string ResolveApiKey(
+        string providerName,
+        string baseUrl,
+        Dictionary<string, string> top,
+        Dictionary<string, string> providerTable)
     {
         var direct = Env("MIAO_CUA_AGENT_API_KEY")
+            ?? GetValue(top, "api_key")
             ?? GetValue(providerTable, "experimental_bearer_token")
             ?? GetValue(providerTable, "api_key");
         if (!string.IsNullOrWhiteSpace(direct))
@@ -145,17 +179,33 @@ public static class AgentSettingsLoader
             return direct;
         }
 
-        var envName = GetValue(providerTable, "env_key");
+        var envName = GetValue(top, "env_key") ?? GetValue(providerTable, "env_key");
         if (!string.IsNullOrWhiteSpace(envName))
         {
-            var fromProviderEnv = Env(envName);
-            if (!string.IsNullOrWhiteSpace(fromProviderEnv))
-            {
-                return fromProviderEnv;
-            }
+            return Env(envName) ?? throw new McpToolException(
+                $"Environment variable '{envName}' referenced by env_key is not set.",
+                "agent_config_error");
         }
 
-        return Env("OPENAI_API_KEY") ?? Env("DEEPSEEK_API_KEY");
+        if (IsOfficialOpenAiEndpoint(baseUrl))
+        {
+            return Env("OPENAI_API_KEY") ?? "";
+        }
+
+        if (string.Equals(providerName, "deepseek", StringComparison.OrdinalIgnoreCase))
+        {
+            return Env("DEEPSEEK_API_KEY") ?? "";
+        }
+
+        return "";
+    }
+
+    private static bool IsOfficialOpenAiEndpoint(string baseUrl)
+    {
+        return Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) &&
+            uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
+            (uri.Host.Equals("api.openai.com", StringComparison.OrdinalIgnoreCase) ||
+             uri.Host.EndsWith(".openai.com", StringComparison.OrdinalIgnoreCase));
     }
 
     private static string? ResolveConfigPath()

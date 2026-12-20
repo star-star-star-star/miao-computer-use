@@ -7,6 +7,7 @@ public static class ToolCatalog
 {
     public static JsonArray ListTools()
     {
+        var defaultEffort = DefaultInternalEffort();
         return new JsonArray(
             Tool(
                 "list_windows",
@@ -22,7 +23,7 @@ public static class ToolCatalog
             Tool(
                 "operate_window",
                 "Run Miao's private internal GUI agent for exactly one fixed window. The internal agent runs its own model loop " +
-                "with a fixed configured reasoning effort (default high, independent of the outer Codex session), interprets " +
+                "with a configurable default reasoning effort (fallback high, independent of the outer Codex session), interprets " +
                 "screenshots, acts through Miao's native tools, automatically receives settled post-action screenshots, and returns " +
                 "only a concise structured result. Use this when you want reasoning isolation or lower outer-context overhead; " +
                 "use the primitive tools for direct step-by-step control.",
@@ -32,10 +33,15 @@ public static class ToolCatalog
                         ["window_id"] = IntegerSchema("HWND id returned by list_windows."),
                         ["goal"] = StringSchema("Natural-language GUI goal for the internal agent."),
                         ["success_criteria"] = StringSchema("Optional concise visible success criteria used by the internal agent."),
-                        ["reasoning_effort"] = EnumSchema(
-                            "Internal agent reasoning effort. Defaults to plugin policy (high) and does not inherit the outer session effort.",
-                            DefaultInternalEffort(),
-                            AgentEffortPolicy.ValidEfforts),
+                        ["reasoning_effort"] = new JsonObject
+                        {
+                            ["type"] = "string",
+                            ["description"] =
+                                $"Internal agent reasoning effort. Defaults to the configured value '{defaultEffort}' and does not inherit the outer session effort. " +
+                                $"Common values: {string.Join(", ", AgentEffortPolicy.CommonEfforts)}. " +
+                                "Provider-specific values are allowed; use 'omit' to skip the reasoning field in the model request.",
+                            ["default"] = defaultEffort,
+                        },
                         ["max_steps"] = IntegerSchema("Maximum internal model turns (default from plugin config, normally 40).", 1, 100),
                         ["timeout_seconds"] = IntegerSchema("Overall internal agent timeout in seconds (default from plugin config, normally 180).", 10, 600),
                     },
@@ -275,7 +281,7 @@ public static class ToolCatalog
     {
         try
         {
-            return AgentEffortPolicy.ResolveRequested(null);
+            return AgentSettingsLoader.ResolveConfiguredDefaultEffort();
         }
         catch
         {
