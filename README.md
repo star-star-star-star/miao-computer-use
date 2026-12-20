@@ -4,6 +4,14 @@
 
 插件目录自包含 Skill、MCP 配置、C# 运行时源码和启动器。首次启动时会自动构建 `MiaoCua.exe`，不依赖本机工作区路径或外部 Python Hub。
 
+## 使用 Demo
+
+![Miao Computer Use 在真实 Edge 浏览器中操作 B 站视频](docs/assets/demo.gif)
+
+[观看 1280×720 MP4 原视频](docs/assets/demo.mp4) · [查看静态封面](docs/assets/demo-poster.png)
+
+录制内容：MiaoCua 在真实 Microsoft Edge 中定位 B 站公开视频窗口、点击播放、验证画面变化、使用 `Right` 快进、使用 `Space` 暂停，并确认暂停画面稳定。画面已裁切掉浏览器标签、账号区域和推荐栏；视频中的 B 站内容仅用于功能演示，版权归原作者所有。
+
 ## 功能亮点
 
 - **常驻 WGC 抓帧**：每个目标窗口维护独立的 WGC 会话与帧池，并支持 `PrintWindow` / 屏幕裁剪回退。
@@ -157,7 +165,7 @@ CUA 可以读取窗口画面并注入键鼠，属于高权限能力，不是安�
 miao-computer-use/
   .agents/plugins/marketplace.json       公开 marketplace 声明
   .github/workflows/                     CI 与 Release 构建
-  docs/                                  架构、配置、基准与运行证据
+  docs/                                  架构、配置、基准、运行证据与 demo 素材
   scripts/                               本地测试、基准与 A/B 脚本
   plugins/miao-computer-use/
     .codex-plugin/plugin.json            Codex 插件清单
