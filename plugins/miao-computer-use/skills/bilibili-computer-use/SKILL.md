@@ -11,7 +11,7 @@ Companion to `miao-computer-use`. Load both skills when the task targets Bilibil
 
 - The Edge/Chrome window may be minimized. Call `list_windows` with `include_minimized=true`, then `activate_window` before observing.
 - Bilibili is a heavy SPA. The header or window title can appear many seconds before real page content. A blank or skeleton frame is normal for roughly 5–10 seconds.
-- If the page stays blank, shows `ERR_CONNECTION_RESET`, or remains `skeleton_likely=true`, send `F5` once and continue polling. Do not conclude the site is unavailable from one frame.
+- If the page stays blank, shows `ERR_CONNECTION_RESET`, or remains `skeleton_likely=true`, call `press_key(key="F5")` once and continue polling. Do not conclude the site is unavailable from one frame.
 - Edge page DOM is mostly missing from the UIA tree; observations often stop at the root `Document`. Use screenshots and coordinates for page content.
 - Some webpage `Edit` nodes have empty bounds and no `ValuePattern`; `set_value` returns `element_not_actionable`. Focus them with a screenshot-coordinate click and use `type_text`.
 - Coordinates below were verified in a maximized 1366x720 Edge window. Re-measure them from the current screenshot if the window size or zoom differs.
@@ -49,7 +49,7 @@ URL: `https://t.bilibili.com/`.
 
 ### Loading
 
-- The first visit can render a blank skeleton for several seconds. Wait and poll, or refresh once with `F5`.
+- The first visit can render a blank skeleton for several seconds. Wait and poll, or refresh once with `press_key(key="F5")`.
 - The composer is the top card on the dynamic home page. If the page auto-scrolls or the composer moves offscreen, use `Control_L+Home` before continuing.
 
 ### Fill and verify
@@ -70,6 +70,8 @@ URL: `https://t.bilibili.com/`.
 6. Verify the new post appears under the user's account. Opening it yields a detail URL such as `https://www.bilibili.com/opus/<id>`.
 
 External URLs may render as `网页链接` rather than showing the raw URL. Check that the submitted text and the link marker are present, and open the post detail page for the canonical `opus` URL.
+
+A published post's detail page and screenshots expose the account name, avatar, and `opus` ID. For demos, bug reports, or public sharing, crop or mask those details unless the user has explicitly agreed to show them.
 
 ## Safety
 
